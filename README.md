@@ -39,8 +39,13 @@ A silly collect-the-poos game for Farrah, Mia and Gemma. Each poo has its own mi
 | Pinky Plop | Poo Drop (fall through the gaps) | 550 |
 | Crumbly Poo | Poo Match (match-3 puzzle) | 570 |
 | Zombie Poo | Duck Shoot (shooting gallery) | 590 |
+| Poonut Butter | PB Squeeze (hold to fill to the line) | 610 |
+| Santa Poo | Chimney Drop (drop presents from the sleigh) | 630 |
+| Frosty the Snowpoo | Poo Curling (aim, power, sweep) | 650 |
+| Gingerpoo | Gumdrop Dots (tap the numbers in order) | 670 |
+| Poo-guin | Ice Fishing (catch fish, not boots) | 690 |
 
-Party points fill an egg. When it is full she taps it to hatch (7 taps) and the meter resets, so only one poo hatches at a time. Hatched poos sometimes ask for a wipe, a snack or a nap; ignoring them has no penalty and helping earns 4 party points. Once all thirty are hatched, the Poo Disco opens.
+Party points fill an egg. When it is full she taps it to hatch (7 taps) and the meter resets, so only one poo hatches at a time. Hatched poos sometimes ask for a wipe, a snack or a nap; ignoring them has no penalty and helping earns 4 party points. Once thirty are hatched, the Poo Disco opens (it stays at thirty so newer poos don't close it for players who already had it), and hatched poos dance there.
 
 Each scored game has three titles (Little Stinker, Super Pooper, Poo Master); the score levels are in `TITLES`.
 

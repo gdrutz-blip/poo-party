@@ -44,6 +44,12 @@ A silly collect-the-poos game for Farrah, Mia and Gemma. Each poo has its own mi
 | Frosty the Snowpoo | Poo Curling (aim, power, sweep) | 650 |
 | Gingerpoo | Gumdrop Dots (tap the numbers in order) | 670 |
 | Poo-guin | Ice Fishing (catch fish, not boots) | 690 |
+| Poo-dini | Cup Shuffle (follow the poo under the cups) | 710 |
+| Vincent van Poo | Pattern Painter (paint the picture from memory) | 730 |
+| Slapshot Poo | Poo Shootout (shoot past the goalie) | 750 |
+| Robo-Poo 3000 | Gear Maze (grab the gears, dodge the socks) | 770 |
+| Happy Poo Year | Fireworks Pop (pop only the matching colour) | 790 |
+| Snow Day Poo | Poo Sled (steer through the flags) | 810 |
 
 Party points fill an egg. When it is full she taps it to hatch (7 taps) and the meter resets, so only one poo hatches at a time. Hatched poos sometimes ask for a wipe, a snack or a nap; ignoring them has no penalty and helping earns 4 party points. Once thirty are hatched, the Poo Disco opens (it stays at thirty so newer poos don't close it for players who already had it), and hatched poos dance there.
 

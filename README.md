@@ -50,6 +50,12 @@ A silly collect-the-poos game for Farrah, Mia and Gemma. Each poo has its own mi
 | Robo-Poo 3000 | Gear Maze (grab the gears, dodge the socks) | 770 |
 | Happy Poo Year | Fireworks Pop (pop only the matching colour) | 790 |
 | Snow Day Poo | Poo Sled (steer through the flags) | 810 |
+| Sherlock Poomes | Odd Poo Out (spot the poo that's different) | 830 |
+| Putt-Putt Poo | Mini Golf (9 holes, fewest shots) | 850 |
+| Choo-Choo Poo | Poo Train (pick up riders, don't crash) | 870 |
+| Trailblazer Poo | Number Hunt (tap numbers in order, skip counting) | 890 |
+| Eco Poo | Sort It Out (recycle, compost or garbage) | 910 |
+| Tippy-Toe Poo | Balance Beam (roll the ball to the star) | 930 |
 
 Party points fill an egg. When it is full she taps it to hatch (7 taps) and the meter resets, so only one poo hatches at a time. Hatched poos sometimes ask for a wipe, a snack or a nap; ignoring them has no penalty and helping earns 4 party points. Once thirty are hatched, the Poo Disco opens (it stays at thirty so newer poos don't close it for players who already had it), and hatched poos dance there.
 

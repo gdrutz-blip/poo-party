@@ -58,7 +58,7 @@ A silly collect-the-poos game for Farrah, Mia and Gemma. Each poo has its own mi
 | Tippy-Toe Poo | Balance Beam (roll the ball to the star) | 930 |
 | Stretchy Gym Poo | Bar Swing (swing forward, tap to fly to the next bar) | 950 |
 
-Party points fill an egg. When it is full she taps it to hatch (7 taps) and the meter resets, so only one poo hatches at a time. Hatched poos sometimes ask for a wipe, a snack or a nap; ignoring them has no penalty and helping earns 4 party points. Once thirty are hatched, the Poo Disco opens (it stays at thirty so newer poos don't close it for players who already had it), and hatched poos dance there.
+Party points fill an egg. When it is full she taps it to hatch (7 taps) and the meter resets, so only one poo hatches at a time. Once thirty are hatched, the Poo Disco opens (it stays at thirty so newer poos don't close it for players who already had it), and hatched poos dance there.
 
 Each scored game has three titles (Little Stinker, Super Pooper, Poo Master); the score levels are in `TITLES`.
 
@@ -76,7 +76,8 @@ To add a poo: add an entry to `POOS`, write a game object with `tap`, `pointer`,
 - **Egg price cap:** eggs get a bit pricier for the first few poos, then stay at 150 party points each so the collection never turns into a grind.
 - **Menu jingle:** the family's own recorded poo party jingle (embedded in index.html) plays once when the game is opened (after the first tap), with a synth whistle as backup; it plays on the menu screens (after the first tap) and stops during games. The Sound button turns it off.
 - **Players:** Farrah, Mia, Gemma, Mommy, Daddy and a Guest each have their own save, hatching order, hats and stickers, and can play each other in 2-player mode.
-- **Challenge mode:** five games have an optional orange 🔥 Challenge button under Play. The normal game is unchanged; the challenge adds a new obstacle. Beating the goal score the first time gives 10 bonus stars, a 🔥 on the poo and a challenge sticker. Challenge scores are kept apart from normal bests and titles (`CHAL` in index.html).
+- **Play bar:** after tapping a poo, Play and Challenge sit in a bar at the bottom of the screen, so no scrolling is needed.
+- **Challenge mode:** every scored game (48) has an optional orange 🔥 Challenge button beside Play. The normal game is unchanged; the challenge adds a new obstacle. Beating the goal score the first time gives 10 bonus stars, a 🔥 on the poo and a challenge sticker. Challenge scores are kept apart from normal bests and titles (`CHAL` in index.html).
   - Astro Poo (Poo Bounce): **Space Rocks** fly across; bump one and you tumble down. Goal 40.
   - Flappy McPlop (Flappy Poo): **Wobbly Towers**, the gaps slide up and down. Goal 10.
   - Sir Plops-a-Lot (Poo Catcher): **Windy Day**, gusts blow the falling poos sideways. Goal 50.

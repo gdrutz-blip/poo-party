@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8a5a2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poo Party">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Poo Party</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -11,7 +17,7 @@
     --purple:#8b5cf6; --yellow:#ffc93c; --card:#fffdf7;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;margin:0}
+  html,body{height:100%;margin:0;overscroll-behavior:none}
   body{
     font-family:"Baloo 2","Comic Sans MS","Chalkboard SE",system-ui,sans-serif;
     color:var(--ink);background:var(--bg);overflow:hidden;user-select:none;-webkit-user-select:none;
@@ -22,7 +28,7 @@
       radial-gradient(circle at 22% 84%,#ffc93c55 0 16px,transparent 17px),
       radial-gradient(circle at 48% 46%,#ff5fa222 0 8px,transparent 9px);
   }
-  .screen{position:fixed;inset:0;height:100%;height:100dvh;display:none;flex-direction:column;align-items:center;padding:18px 16px;overflow-y:auto}
+  .screen{position:fixed;inset:0;height:100%;height:100dvh;display:none;flex-direction:column;align-items:center;padding:18px 16px;overflow-y:auto;overscroll-behavior:none}
   .screen.on{display:flex}
   h1{font-size:44px;line-height:1;margin:10px 0 0;font-weight:800;text-align:center;color:var(--brown);
      text-shadow:3px 3px 0 var(--yellow)}
@@ -99,12 +105,15 @@
   #reset{touch-action:none}
 
   /* game */
-  #game{padding:0;background:#222;justify-content:center;overflow:hidden}
+  #game{padding:0;background:#222;justify-content:center;overflow:hidden;touch-action:none;-webkit-touch-callout:none}
   #cv{touch-action:none;display:block;background:#bfe9ff;border-radius:14px}
   #quit{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;background:#fff;font-size:22px;font-weight:800;z-index:2}
   #over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;
         background:#fff4d6ee;padding:20px;z-index:3}
   #over.on{display:flex}
+  #pause{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+        background:#fff4d6ee;padding:20px;z-index:4}
+  #pause.on{display:flex}
   #over .big{font-size:60px;font-weight:800;color:var(--pink);line-height:1}
   #hatch{font-size:22px;font-weight:800;color:var(--purple);min-height:0;white-space:pre-line;text-align:center}
   .btn:disabled{opacity:.5}
@@ -210,6 +219,11 @@
     <div id="hatch"></div>
     <button class="btn" id="again">Play again</button>
     <button class="btn alt" id="back">Back to the party</button>
+  </div>
+  <div id="pause">
+    <h2>Paused</h2>
+    <button class="btn" id="resume">Keep playing</button>
+    <button class="btn alt" id="pquit">Quit game</button>
   </div>
 </section>
 
@@ -5756,7 +5770,7 @@ function musicTick(){
 }
 
 /* ---------- game runner ---------- */
-var cv=$("cv"),ctx=cv.getContext("2d"),game=null,raf=0,last=0,running=false;
+var cv=$("cv"),ctx=cv.getContext("2d"),game=null,raf=0,last=0,running=false,paused=false;
 function fit(){
   var k=Math.min(window.innerWidth/W,window.innerHeight/H);
   cv.style.width=Math.floor(W*k)+"px";cv.style.height=Math.floor(H*k)+"px";
@@ -5789,7 +5803,7 @@ function start(kind,ch){
   chal=!!(ch&&CHAL[kind]&&!versus);chalT=0;
   game=(GAMES[kind]||CatchGame)();
   gspeed=(me==="Daddy"&&prof().expert&&!versus&&TITLES[game.name])?2:1;
-  $("over").classList.remove("on");show("game");fit();
+  $("over").classList.remove("on");$("pause").classList.remove("on");paused=false;show("game");fit();guardBack();
   running=true;last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
   musicStart(game.name);
 }
@@ -5811,7 +5825,29 @@ function loop(ts){
   if(res){finish(res);return}
   raf=requestAnimationFrame(loop);
 }
-function stop(){running=false;cancelAnimationFrame(raf);musicStop()}
+function stop(){running=false;paused=false;$("pause").classList.remove("on");cancelAnimationFrame(raf);musicStop()}
+/* accidental swipes: a back swipe or leaving the app pauses the game instead of losing it */
+function pauseGame(){
+  if(!running||!game)return;
+  running=false;paused=true;cancelAnimationFrame(raf);musicStop();
+  $("pause").classList.add("on");
+}
+function resumeGame(){
+  if(!paused||!game)return;
+  paused=false;$("pause").classList.remove("on");
+  running=true;last=0;raf=requestAnimationFrame(loop);musicStart(game.name);
+}
+function inGame(){return $("game").classList.contains("on")}
+function guardBack(){
+  try{if(!(history.state&&history.state.pooGuard))history.pushState({pooGuard:1},"")}catch(e){}
+}
+window.addEventListener("popstate",function(){
+  if(!inGame())return;
+  if(running||paused){pauseGame();guardBack();return}
+  /* back on the game-over card goes to the party, like the button */
+  $("back").click();
+});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&running)pauseGame()});
 function finish(res){
   stop();setTimeout(fart,200);
   var p=prof();
@@ -5937,6 +5973,9 @@ $("disco").addEventListener("click",function(){audio();start("disco")});
 $("again").addEventListener("click",function(){if(versus){versus.next();return}start(game.name,chal)});
 $("back").addEventListener("click",function(){if(versus){endVersus();return}buildHome();show("home")});
 $("quit").addEventListener("click",function(){stop();if(versus){endVersus();return}buildHome();show("home")});
+$("resume").addEventListener("click",resumeGame);
+$("pquit").addEventListener("click",function(){$("quit").click()});
+$("game").addEventListener("contextmenu",function(e){e.preventDefault()});
 $("switch").addEventListener("click",function(){if(versus){me=versus.orig;versus=null}buildWho();show("who")});
 $("mute").addEventListener("click",function(){muted=!muted;this.textContent="Sound: "+(muted?"off":"on");if(muted)jingleStop();else{fart();jingleStart()}});
 
@@ -5966,6 +6005,7 @@ document.addEventListener("pointerdown",function(e){
 });
 migrateGold();
 buildWho();
+if("serviceWorker" in navigator&&location.protocol==="https:"){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}}
 })();
 </script>
 </body>

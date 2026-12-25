@@ -134,8 +134,9 @@
   .stk .em{font-size:38px;line-height:64px;height:64px}
   .stk.off{opacity:.45;filter:grayscale(1)}
   .trow{display:flex;justify-content:space-between;background:var(--card);border-radius:14px;padding:8px 14px;font-weight:700;font-size:17px;box-shadow:0 3px 0 #e3d3ad}
-  #rename,#vsbox{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0008;z-index:10}
-  #rename.on,#vsbox.on{display:flex}
+  #rename,#vsbox,#savebox{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0008;z-index:10}
+  #rename.on,#vsbox.on,#savebox.on{display:flex}
+  #savebox p{margin:6px 0 12px;font-size:15px}
   .rbox{background:var(--card);padding:20px;border-radius:24px;display:flex;flex-direction:column;gap:12px;align-items:center;width:min(86vw,340px)}
   #rinput{font:inherit;font-size:24px;text-align:center;padding:10px;border-radius:14px;border:3px solid var(--yellow);width:100%;user-select:text;-webkit-user-select:text}
 .ver{margin-top:24px;opacity:.45;font-size:13px;text-align:center}
@@ -148,7 +149,7 @@
   <p class="sub">Filled with so much joy and cheer</p>
   <h2>Who's playing?</h2>
   <div class="players" id="players"></div>
-  <p class="ver">v9</p>
+  <p class="ver"><button class="btn alt small" id="savebtn">💾 Move to another device</button><br>v10</p>
 </section>
 
 <section id="home" class="screen">
@@ -234,6 +235,15 @@
   <input id="rinput" maxlength="14" autocomplete="off">
   <button class="btn" id="rsave">Save</button>
   <button class="btn alt" id="rcancel">Cancel</button>
+</div></div>
+<div id="savebox"><div class="rbox">
+  <h2>Move Poo Party</h2>
+  <p id="savemsg">Save everyone's progress to a file, then open that file on the other phone or tablet.</p>
+  <button class="btn" id="saveexport">Save to a file</button>
+  <button class="btn alt" id="saveshare" style="display:none">Send the file (Drive, messages...)</button>
+  <button class="btn alt" id="saveimport">Load a save file</button>
+  <button class="btn alt" id="savecancel">Close</button>
+  <input type="file" id="savefile" accept=".json,application/json,text/plain" style="display:none">
 </div></div>
 <div id="vsbox"><div class="rbox">
   <h2>Play against...</h2>
@@ -350,7 +360,7 @@ var POOS=[
   {id:"pbutter",name:"Poonut Butter",color:"#c68a3e",acc:"pbjar knife",cost:610,game:"squeeze",gname:"PB Squeeze",
    blurb:"Hold to squeeze peanut butter onto the cracker. Let go when it reaches the dotted line!"},
   {id:"santapoo",name:"Santa Poo",color:"#8a5a2b",acc:"santa beard belt",cost:630,game:"chimney",gname:"Chimney Drop",
-   blurb:"Tap to drop presents down the chimneys. Don't drop them down a smoky chimney!"},
+   blurb:"Tap when a chimney glows green to drop a present. Keep delivering before the sun comes up, and don't miss!"},
   {id:"frosty",name:"Frosty the Snowpoo",color:"#eef3f8",acc:"muffs scarf carrot",cost:650,game:"curl",gname:"Poo Curling",
    blurb:"Tap to aim, tap to pick the power, then tap fast to sweep! Slide 10 poos into the rings."},
   {id:"ginger",name:"Gingerpoo",color:"#c0712f",acc:"icing",cost:670,game:"dots",gname:"Gumdrop Dots",
@@ -3982,10 +3992,20 @@ function SqueezeGame(){
 
 /* ---------- game 32: Chimney Drop ---------- */
 function ChimneyGame(){
-  var CH=chal,wind=0,windT=2,t=0,score=0,lives=3,houses=[],gift=null,pops=[],snow=[],puffs=[],SX=92,SY=140,GY=530;
+  /* normal: wide chimneys, a green "drop now" glow, 5 hearts. Challenge: narrow chimneys, wind, no glow, 3 hearts.
+     A missed present costs a heart, and the night runs out unless presents keep landing. */
+  var CH=chal,wind=0,windT=2,t=0,score=0,lives=CH?3:5,houses=[],gift=null,pops=[],snow=[],puffs=[],SX=92,SY=140,GY=530;
+  var TOL=CH?17:30,CHW=CH?15:23,NIGHT=CH?30:45,night=NIGHT,over=null,overT=0;
   var GIFTC=["#e03131","#2f9e44","#1971c2","#ae3ec9","#f08c00"];
   for(var i=0;i<45;i++)snow.push({x:Math.random()*W,y:Math.random()*H,v:30+Math.random()*45,r:1.5+Math.random()*2});
-  function speed(){return 105+Math.min(score*4,150)}
+  function speed(){return CH?105+Math.min(score*4,150):85+Math.min(score*2.5,90)}
+  /* where a present dropped right now would land: is this chimney the one? */
+  function willHit(hs){
+    var ch=chim(hs),sy=SY+Math.sin(t*3)*6,y0=sy+18,dy=ch.top-y0;if(dy<=0)return false;
+    var T=(-60+Math.sqrt(3600+1800*dy))/900;
+    return Math.abs(ch.x-speed()*T-(SX+wind*T))<TOL-4;
+  }
+  function miss(x,y){lives--;pop(x,y,"Missed!","#cfe8ff");tone("square",200,120,0.1,0.08);gift=null}
   function mkHouse(x){
     var w=110+Math.random()*40,h=70+Math.random()*60,off=(Math.random()<0.5?-1:1)*w*(0.12+Math.random()*0.12);
     var smoky=score>=3&&Math.random()<Math.min(0.35,0.14+score*0.01),gold=!smoky&&Math.random()<0.14;
@@ -3998,14 +4018,18 @@ function ChimneyGame(){
   return {
     name:"chimney",
     pointer:noop,
+    aim:function(){return houses.some(function(h){return !h.done&&!h.smoky&&willHit(h)})},
+    info:function(){return {score:score,lives:lives,night:night,t:t}},
     tap:function(){
-      if(gift)return;
+      if(gift||over)return;
       var sy=SY+Math.sin(t*3)*6;
       gift={x:SX,y:sy+18,vy:60,c:GIFTC[Math.floor(Math.random()*GIFTC.length)]};
       tone("triangle",660,440,0.12,0.12);
     },
     update:function(dt){
       t+=dt;var v=speed();
+      if(over){overT+=dt;pops.forEach(function(p){p.y-=40*dt;p.a-=dt*0.9});if(overT>1.6)return {score:score,pts:score};return null}
+      night-=dt;if(night<=0){night=0;over="sun";gift=null;tone("triangle",520,780,0.4,0.12);return null}
       if(CH){windT-=dt;if(windT<=0){var ws=[-90,-55,0,55,90];wind=ws[Math.floor(Math.random()*ws.length)];windT=3+Math.random()*2}}
       snow.forEach(function(f){f.y+=f.v*dt;f.x-=v*0.3*dt;if(f.y>H){f.y=-5;f.x=Math.random()*W}if(f.x<0)f.x+=W});
       houses.forEach(function(hs){hs.x-=v*dt});
@@ -4019,18 +4043,18 @@ function ChimneyGame(){
         var y0=gift.y;gift.vy+=900*dt;gift.y+=gift.vy*dt;gift.x+=wind*dt;
         for(var i=0;i<houses.length&&gift;i++){
           var hs=houses[i],ch=chim(hs);
-          if(!hs.done&&y0<ch.top&&gift.y>=ch.top&&Math.abs(gift.x-ch.x)<17){
+          if(!hs.done&&y0<ch.top&&gift.y>=ch.top&&Math.abs(gift.x-ch.x)<TOL){
             hs.done=true;
             if(hs.smoky){lives--;bleh();pop(ch.x,ch.top-20,"Hot! The fire is on!","#e03131")}
-            else{var g=hs.gold?2:1;score+=g;if(hs.gold)tada();else ding();pop(ch.x,ch.top-20,"+"+g,hs.gold?"#ffd43b":"#fff")}
+            else{var g=hs.gold?2:1;score+=g;night=Math.min(NIGHT,night+Math.max(CH?0.6:0.8,(CH?1.5:2)-score*0.02)*g);if(hs.gold)tada();else ding();pop(ch.x,ch.top-20,"+"+g,hs.gold?"#ffd43b":"#fff")}
             gift=null;break;
           }
           var ry=roofY(hs,gift.x);
-          if(ry!=null&&gift.y>=ry){pop(gift.x,ry-20,"Oops!","#cfe8ff");tone("square",200,120,0.1,0.08);gift=null;break}
+          if(ry!=null&&gift.y>=ry){miss(gift.x,ry-20);break}
         }
-        if(gift&&gift.y>=GY-6){pop(gift.x,GY-30,"Oops!","#cfe8ff");tone("square",200,120,0.1,0.08);gift=null}
+        if(gift&&gift.y>=GY-6)miss(gift.x,GY-30);
       }
-      if(lives<=0)return {score:score,pts:score};
+      if(lives<=0&&!over){over="lives";bleh()}
       return null;
     },
     draw:function(c){
@@ -4039,12 +4063,14 @@ function ChimneyGame(){
       c.fillStyle="#fff9db";ell(c,300,64,30,30);c.fillStyle="#0b1d4d";ell(c,314,56,26,26);
       houses.forEach(function(hs){
         var L=hs.x-hs.w/2,top=GY-hs.h,ch=chim(hs),e=hs.w/2+10;
-        c.fillStyle="#a0522d";c.fillRect(ch.x-15,ch.top,30,60);c.fillStyle="#7a3b1a";c.fillRect(ch.x-18,ch.top-6,36,10);
+        if(!CH&&!hs.done&&!gift&&!over&&willHit(hs)){c.fillStyle=hs.smoky?"rgba(255,80,80,0.45)":"rgba(120,255,140,0.55)";ell(c,ch.x,ch.top-4,CHW+16,22);
+          c.font="800 22px 'Baloo 2',sans-serif";c.textAlign="center";c.lineWidth=4;c.strokeStyle="#0b1d4d";c.fillStyle=hs.smoky?"#ff8787":"#8ce99a";var lb=hs.smoky?"Not this one!":"Drop!";c.strokeText(lb,ch.x,ch.top-30);c.fillText(lb,ch.x,ch.top-30)}
+        c.fillStyle="#a0522d";c.fillRect(ch.x-CHW,ch.top,CHW*2,60);c.fillStyle="#7a3b1a";c.fillRect(ch.x-CHW-3,ch.top-6,CHW*2+6,10);
         if(hs.gold){c.fillStyle="#ffd43b";c.font="20px sans-serif";c.textAlign="center";c.fillText("⭐",ch.x,ch.top-12)}
         c.fillStyle=hs.col;c.fillRect(L,top,hs.w,hs.h);
         c.fillStyle="#5c2b14";c.beginPath();c.moveTo(hs.x-e,top);c.lineTo(hs.x,top-54);c.lineTo(hs.x+e,top);c.closePath();c.fill();
         c.fillStyle="#fff";c.beginPath();c.moveTo(hs.x-e,top);c.lineTo(hs.x,top-54);c.lineTo(hs.x+e,top);c.lineTo(hs.x+e-6,top+6);c.lineTo(hs.x,top-44);c.lineTo(hs.x-e+6,top+6);c.closePath();c.fill();
-        c.fillStyle="#fff";c.fillRect(ch.x-18,ch.top-9,36,5);
+        c.fillStyle="#fff";c.fillRect(ch.x-CHW-3,ch.top-9,CHW*2+6,5);
         c.fillStyle=hs.done&&!hs.smoky?"#ffd43b":"#1c2b5a";c.fillRect(L+14,top+16,24,22);c.fillRect(L+hs.w-38,top+16,24,22);
         c.fillStyle="#5c2b14";c.fillRect(hs.x-12,GY-38,24,38);
         if(hs.done&&!hs.smoky){c.font="20px sans-serif";c.textAlign="center";c.fillText("🎁",hs.x,top+40)}
@@ -4064,11 +4090,18 @@ function ChimneyGame(){
       c.fillStyle="#ffd43b";c.fillRect(SX-40,sy-8,76,5);
       c.strokeStyle="#ffd43b";c.lineWidth=3;c.beginPath();c.moveTo(SX-36,sy+28);c.lineTo(SX+40,sy+28);c.quadraticCurveTo(SX+52,sy+28,SX+52,sy+18);c.stroke();
       c.beginPath();c.moveTo(SX-20,sy+20);c.lineTo(SX-20,sy+28);c.moveTo(SX+20,sy+20);c.lineTo(SX+20,sy+28);c.stroke();
+      if(!CH&&!gift&&!over){c.strokeStyle="rgba(255,255,255,0.35)";c.lineWidth=2;c.setLineDash&&c.setLineDash([6,8]);c.beginPath();c.moveTo(SX,sy+30);c.lineTo(SX,GY);c.stroke();c.setLineDash&&c.setLineDash([])}
       if(gift){c.fillStyle=gift.c;c.fillRect(gift.x-11,gift.y-11,22,22);c.fillStyle="#ffd43b";c.fillRect(gift.x-2,gift.y-11,4,22);c.fillRect(gift.x-11,gift.y-2,22,4);ell(c,gift.x-4,gift.y-13,4,3);ell(c,gift.x+4,gift.y-13,4,3)}
       pops.forEach(function(p){c.globalAlpha=Math.max(0,p.a);c.font="800 24px 'Baloo 2',sans-serif";c.textAlign="center";c.lineWidth=4;c.strokeStyle="#0b1d4d";c.fillStyle=p.col;c.strokeText(p.txt,p.x,p.y);c.fillText(p.txt,p.x,p.y)});c.globalAlpha=1;
       if(CH){c.font="800 20px 'Baloo 2',sans-serif";c.textAlign="center";c.lineWidth=4;c.strokeStyle="#0b1d4d";c.fillStyle="#cfe8ff";var wt=wind===0?"No wind":wind<0?(wind<-60?"⬅⬅ Wind":"⬅ Wind"):(wind>60?"Wind ➡➡":"Wind ➡");c.strokeText(wt,W/2,112);c.fillText(wt,W/2,112)}
       hud(c,"Presents: "+score,lives);
-      if(t<3.5)banner(c,CH?"Watch the wind!":"Tap to drop a present!");
+      /* night left: a bar that the sun eats; presents push the sunrise back */
+      var bw=150,bx=W-bw-14,f=night/NIGHT;c.fillStyle="rgba(255,255,255,0.25)";c.fillRect(bx,24,bw,14);
+      c.fillStyle=f<0.25&&Math.sin(t*10)>0?"#ff922b":"#ffd43b";c.fillRect(bx,24,bw*f,14);
+      c.font="800 16px 'Baloo 2',sans-serif";c.textAlign="right";c.lineWidth=4;c.strokeStyle="#0b1d4d";c.fillStyle="#fff";c.strokeText("🌙 Night left",W-14,58);c.fillText("🌙 Night left",W-14,58);
+      if(over)banner(c,over==="sun"?"The sun came up!":"Out of presents!");
+      else if(t<3.5)banner(c,CH?"Watch the wind!":"Tap when the chimney glows green!");
+      else if(f<0.25)banner(c,"Hurry! Morning is coming!");
     }
   };
 }
@@ -5858,6 +5891,7 @@ window.addEventListener("popstate",function(){
   }
   if(onScreen("rename")){$("rename").classList.remove("on");return}
   if(onScreen("vsbox")){$("vsbox").classList.remove("on");return}
+  if(onScreen("savebox")){$("savebox").classList.remove("on");return}
   if(onScreen("shop")||onScreen("book")){buildHome();show("home");return}
   /* home and player screens: stay put */
 });
@@ -5994,6 +6028,44 @@ $("pquit").addEventListener("click",function(){$("quit").click()});
 $("game").addEventListener("contextmenu",function(e){e.preventDefault()});
 $("switch").addEventListener("click",function(){if(versus){me=versus.orig;versus=null}buildWho();show("who")});
 $("mute").addEventListener("click",function(){muted=!muted;this.textContent="Sound: "+(muted?"off":"on");if(muted)jingleStop();else{fart();jingleStart()}});
+
+/* move to another device: save all players to a file, or load one (replaces this device's progress) */
+function saveMsg(t){$("savemsg").textContent=t}
+$("savebtn").addEventListener("click",function(){$("saveshare").style.display=canSendFile()?"":"none";saveMsg("Save everyone's progress to a file, then open that file on the other phone or tablet.");$("savebox").classList.add("on")});
+$("savecancel").addEventListener("click",function(){$("savebox").classList.remove("on")});
+function saveFile(){
+  save();var d=new Date(),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  return {name:"poo-party-save-"+day+".json",text:JSON.stringify({pooPartySave:1,saved:d.toISOString(),data:store})};
+}
+function canSendFile(){try{return typeof File==="function"&&!!navigator.canShare&&navigator.canShare({files:[new File(["x"],"x.json",{type:"application/json"})]})}catch(e){return false}}
+$("saveexport").addEventListener("click",function(){
+  var sf=saveFile();
+  try{
+    var url=URL.createObjectURL(new Blob([sf.text],{type:"application/json"})),a=document.createElement("a");
+    a.href=url;a.download=sf.name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url)},4000);
+    saveMsg("Saved "+sf.name+" to Downloads. Send it to the other device, then use Load a save file there.");
+  }catch(e){saveMsg("Sorry, this device couldn't save the file.")}
+});
+$("saveshare").addEventListener("click",function(){
+  var sf=saveFile();
+  try{navigator.share({files:[new File([sf.text],sf.name,{type:"application/json"})],title:"Poo Party save"}).then(function(){saveMsg("Sent! On the other device, use Load a save file and pick "+sf.name+".")}).catch(function(){})}
+  catch(e){saveMsg("Sorry, this device couldn't send the file.")}
+});
+$("saveimport").addEventListener("click",function(){$("savefile").value="";$("savefile").click()});
+$("savefile").addEventListener("change",function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var o=null;try{o=JSON.parse(r.result)}catch(e){}
+    var data=o&&o.pooPartySave?o.data:o;
+    if(!(data&&data.profiles&&typeof data.profiles==="object")){saveMsg("That file isn't a Poo Party save.");return}
+    var who=Object.keys(data.profiles).filter(function(n){return NAMES.indexOf(n)>=0||n==="Farah"||n==="Mummy"}).map(function(n){return n+" ⭐"+(Number(data.profiles[n].pts)||0)});
+    if(!confirm("Load this save? It replaces everyone's progress on this device.\n\n"+who.join(", ")))return;
+    try{var cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(KEY+".before-load",cur);localStorage.setItem(KEY,JSON.stringify(data))}catch(e){saveMsg("Sorry, this device couldn't load the file.");return}
+    location.reload();
+  };
+  r.readAsText(f);
+});
 
 /* grown-up reset: hold the button for 3 seconds to wipe the current player's progress */
 var resetBtn=$("reset"),holdT=0,labelT=0;

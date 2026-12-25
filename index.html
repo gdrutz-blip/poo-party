@@ -5841,12 +5841,24 @@ function inGame(){return $("game").classList.contains("on")}
 function guardBack(){
   try{if(!(history.state&&history.state.pooGuard))history.pushState({pooGuard:1},"")}catch(e){}
 }
+/* A back swipe must never reach the start of the history: in the home screen app (and with
+   screen pinning) that leaves a blank poo splash screen with no way out. So the guard is
+   always put back, and back only ever moves inside the game. */
+function onScreen(id){return $(id).classList.contains("on")}
 window.addEventListener("popstate",function(){
-  if(!inGame())return;
-  if(running||paused){pauseGame();guardBack();return}
-  /* back on the game-over card goes to the party, like the button */
-  $("back").click();
+  guardBack();
+  if(onScreen("game")){
+    if(running||paused){pauseGame();return}
+    /* back on the game-over card goes to the party, like the button */
+    $("back").click();return;
+  }
+  if(onScreen("rename")){$("rename").classList.remove("on");return}
+  if(onScreen("vsbox")){$("vsbox").classList.remove("on");return}
+  if(onScreen("shop")||onScreen("book")){buildHome();show("home");return}
+  /* home and player screens: stay put */
 });
+/* first tap anywhere sets the guard (phones ignore one added before any tap) */
+document.addEventListener("pointerdown",guardBack,true);
 document.addEventListener("visibilitychange",function(){if(document.hidden&&running)pauseGame()});
 function finish(res){
   stop();setTimeout(fart,200);

@@ -78,6 +78,7 @@ To add a poo: add an entry to `POOS`, write a game object with `tap`, `pointer`,
 - **Players:** Farrah, Mia, Gemma, Mommy, Daddy and a Guest each have their own save, hatching order, hats and stickers, and can play each other in 2-player mode.
 - **Play bar:** after tapping a poo, Play and Challenge sit in a bar at the bottom of the screen, so no scrolling is needed.
 - **Swipe safety:** a back swipe (or leaving the app) during a game pauses it with Keep playing / Quit game, pull-to-refresh is off, and "Add to Home screen" opens the game full screen with no browser bars (manifest.webmanifest, icons, a sw.js that saves nothing).
+- **Move to another device:** on the "Who's playing?" screen, 💾 saves every player to a file and loads one on the other phone or tablet (asks before replacing).
 - **Challenge mode:** every scored game (48) has an optional orange 🔥 Challenge button beside Play. The normal game is unchanged; the challenge adds a new obstacle. Beating the goal score the first time gives 10 bonus stars, a 🔥 on the poo and a challenge sticker. Challenge scores are kept apart from normal bests and titles (`CHAL` in index.html).
   - Astro Poo (Poo Bounce): **Space Rocks** fly across; bump one and you tumble down. Goal 40.
   - Flappy McPlop (Flappy Poo): **Wobbly Towers**, the gaps slide up and down. Goal 10.

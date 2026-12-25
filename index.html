@@ -138,6 +138,7 @@
   #rename.on,#vsbox.on{display:flex}
   .rbox{background:var(--card);padding:20px;border-radius:24px;display:flex;flex-direction:column;gap:12px;align-items:center;width:min(86vw,340px)}
   #rinput{font:inherit;font-size:24px;text-align:center;padding:10px;border-radius:14px;border:3px solid var(--yellow);width:100%;user-select:text;-webkit-user-select:text}
+.ver{margin-top:24px;opacity:.45;font-size:13px;text-align:center}
 </style>
 </head>
 <body>
@@ -147,6 +148,7 @@
   <p class="sub">Filled with so much joy and cheer</p>
   <h2>Who's playing?</h2>
   <div class="players" id="players"></div>
+  <p class="ver">v9</p>
 </section>
 
 <section id="home" class="screen">
@@ -5838,15 +5840,17 @@ function resumeGame(){
   running=true;last=0;raf=requestAnimationFrame(loop);musicStart(game.name);
 }
 function inGame(){return $("game").classList.contains("on")}
+/* Back-swipe guard: keep a few spare history steps inside the game, so a back swipe never
+   reaches the start of the history (in the home screen app, and with screen pinning, that leaves
+   Android's blank poo loading screen with no way out). Phones ignore steps added without a tap,
+   so steps are only added during a tap; each tap tops them back up. */
+var GUARD=4;
+function guardDepth(){var s=history.state;return s&&s.pooGuard?s.pooGuard:0}
 function guardBack(){
-  try{if(!(history.state&&history.state.pooGuard))history.pushState({pooGuard:1},"")}catch(e){}
+  try{for(var d=guardDepth();d<GUARD;d++)history.pushState({pooGuard:d+1},"")}catch(e){}
 }
-/* A back swipe must never reach the start of the history: in the home screen app (and with
-   screen pinning) that leaves a blank poo splash screen with no way out. So the guard is
-   always put back, and back only ever moves inside the game. */
 function onScreen(id){return $(id).classList.contains("on")}
 window.addEventListener("popstate",function(){
-  guardBack();
   if(onScreen("game")){
     if(running||paused){pauseGame();return}
     /* back on the game-over card goes to the party, like the button */
@@ -5857,8 +5861,8 @@ window.addEventListener("popstate",function(){
   if(onScreen("shop")||onScreen("book")){buildHome();show("home");return}
   /* home and player screens: stay put */
 });
-/* first tap anywhere sets the guard (phones ignore one added before any tap) */
-document.addEventListener("pointerdown",guardBack,true);
+/* every tap tops the guard back up (these are the events phones count as a real tap) */
+["pointerup","touchend","click","keydown"].forEach(function(ev){window.addEventListener(ev,guardBack,true)});
 document.addEventListener("visibilitychange",function(){if(document.hidden&&running)pauseGame()});
 function finish(res){
   stop();setTimeout(fart,200);
@@ -6017,7 +6021,7 @@ document.addEventListener("pointerdown",function(e){
 });
 migrateGold();
 buildWho();
-if("serviceWorker" in navigator&&location.protocol==="https:"){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}}
+if("serviceWorker" in navigator&&location.protocol==="https:"){try{navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})}catch(e){}}
 })();
 </script>
 </body>

@@ -149,7 +149,7 @@
   <p class="sub">Filled with so much joy and cheer</p>
   <h2>Who's playing?</h2>
   <div class="players" id="players"></div>
-  <p class="ver"><button class="btn alt small" id="savebtn">💾 Move to another device</button><br>v10</p>
+  <p class="ver"><button class="btn alt small" id="savebtn">💾 Move to another device</button><br>v11</p>
 </section>
 
 <section id="home" class="screen">
@@ -261,13 +261,17 @@ var $=function(id){return document.getElementById(id)};
 var KEY="pooParty.v1";
 var NAMES=["Farrah","Mia","Gemma","Mommy","Daddy","Guest"],OLDNAME={Farrah:"Farah",Mommy:"Mummy"};
 var PCOL={Farrah:"#8b5cf6",Mia:"#19b5a5",Gemma:"#ff5fa2",Mommy:"#f08c00",Daddy:"#339af0",Guest:"#74b816"};
-var store={profiles:{}};
 var OLD_NEED=[0,25,60,110];
-NAMES.forEach(function(n){store.profiles[n]={pts:0,best:{},hatched:1,meter:0,order:null,expert:false,gear:{},room:"",spent:0,hats:[],wear:{},names:{},golden:0,goldHatched:0,wins:0,cbest:{},cbeat:{},outfit:{hat:0,eyes:0,extra:0,color:0}}});
 var SAVE_V=2;
-store.v=SAVE_V;
+function freshStore(){
+  var st={profiles:{},v:SAVE_V};
+  NAMES.forEach(function(n){st.profiles[n]={pts:0,best:{},hatched:1,meter:0,order:null,expert:false,gear:{},room:"",spent:0,hats:[],wear:{},names:{},golden:0,goldHatched:0,wins:0,cbest:{},cbeat:{},outfit:{hat:0,eyes:0,extra:0,color:0}}});
+  return st;
+}
 function num(v){v=Number(v);return isFinite(v)&&v>0?v:0}
 function obj(v){return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}
+function loadStore(){
+var store=freshStore();
 try{
   var raw=null,s=null;
   try{raw=localStorage.getItem(KEY)}catch(e){}
@@ -292,6 +296,9 @@ try{
     if(p.order&&!Array.isArray(p.order))p.order=null;
   }catch(e){}});
 }catch(e){}
+return store;
+}
+var store=loadStore();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 
 /* ---------- the poos ---------- */
@@ -1354,6 +1361,7 @@ function CatchGame(){
   var TY=H-92,CH=chal,wind=0,windDir=1,windT=6,windPh="calm";
   return {
     name:"catch",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x){tx=Math.max(48,Math.min(W-48,x))},
     tap:function(x){this.pointer(x)},
     update:function(dt){
@@ -1441,6 +1449,7 @@ function FlapGame(){
   }
   return {
     name:"flap",
+    quit:function(){return {score:score,pts:score*2}},
     pointer:function(){},
     tap:function(){started=true;vy=-255;flapSnd()},
     update:function(dt){
@@ -1486,6 +1495,7 @@ function WhackGame(){
   [210,350,490].forEach(function(hy){[70,180,290].forEach(function(hx){holes.push({x:hx,y:hy,type:null,t:0,dur:1})})});
   return {
     name:"whack",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(){},
     tap:function(x,y){
       for(var i=0;i<holes.length;i++){
@@ -1553,6 +1563,7 @@ function RunGame(){
   }
   return {
     name:"run",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(){},
     tap:function(){if(y>=G-1){vy=-450;flapSnd()}},
     update:function(dt){
@@ -1669,6 +1680,7 @@ function HopGame(){
   }
   return {
     name:"hop",
+    quit:function(){return {score:best,pts:best}},
     pointer:noop,
     tap:function(x,y){dn=[x,y]},
     up:function(x,y){
@@ -1832,6 +1844,7 @@ function MatchGame(){
   next();
   return {
     name:"match",
+    quit:function(){return {score:score,pts:score*3}},
     pointer:noop,
     tap:function(x,y){
       if(wait>0)return;
@@ -1952,6 +1965,7 @@ function SaysGame(){
   function addStep(){seq.push(Math.floor(Math.random()*4));stage="show";showI=0;timer=0.6;msg="Watch the poos!"}
   return {
     name:"says",
+    quit:function(){return {score:score,pts:score*3}},
     pointer:noop,
     tap:function(x,y){
       if(stage!=="input")return;
@@ -2009,6 +2023,7 @@ function TowerGame(){
   spawn();
   return {
     name:"tower",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(){
       if(over||!cur)return;
@@ -2069,6 +2084,7 @@ function BounceGame(){
   function steer(x){tx=Math.max(18,Math.min(W-18,x))}
   return {
     name:"bounce",
+    quit:function(){return {score:score,pts:score}},
     pointer:steer,
     tap:steer,
     update:function(dt){
@@ -2171,6 +2187,7 @@ function PairsGame(){
   }
   return {
     name:"pairs",
+    quit:function(){return {score:score,pts:score*2}},
     pointer:noop,
     tap:function(x,y){
       if(lock>0)return;
@@ -2253,6 +2270,7 @@ function SliceGame(){
   function slice(x1,y1,x2,y2){objs.forEach(function(o){if(!o.cut&&segDist(o.x,o.y,x1,y1,x2,y2)<o.r+6)hit(o)})}
   return {
     name:"slice",
+    quit:function(){return {score:score,pts:score}},
     tap:function(x,y){down=true;lx=x;ly=y;slice(x,y,x,y)},
     pointer:function(x,y){
       if(!down)return;
@@ -2325,6 +2343,7 @@ function RaceGame(){
   function steer(d){lane=Math.max(0,Math.min(2,lane+d));flapSnd()}
   return {
     name:"race",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(px2){steer(px2<W/2?-1:1)},
     key:function(code){if(code==="ArrowLeft"){steer(-1);return true}if(code==="ArrowRight"){steer(1);return true}return false},
@@ -2415,6 +2434,7 @@ function BeatGame(id,name,lanes,base,base2,acc){
   }
   return {
     name:name,
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(x){press(Math.max(0,Math.min(lanes-1,Math.floor(x/(W/lanes)))))},
     key:function(code){var m={ArrowLeft:0,KeyA:0,KeyS:1,ArrowDown:1,KeyD:2,ArrowRight:lanes-1,KeyF:3};if(m[code]!=null&&m[code]<lanes){press(m[code]);return true}return false},
@@ -2460,6 +2480,7 @@ function SpotGame(){
   function sp(){return 0.9+Math.min(t*0.03,1.6)}
   return {
     name:"spot",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x,y){tx=Math.max(24,Math.min(W-24,x));ty=Math.max(120,Math.min(H-20,y))},
     tap:function(x,y){this.pointer(x,y)},
     update:function(dt){
@@ -2536,6 +2557,7 @@ function BricksGame(){
   }
   return {
     name:"bricks",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x){tx=Math.max(pw/2,Math.min(W-pw/2,x))},
     tap:function(x){this.pointer(x);if(stuck)launch()},
     update:function(dt){
@@ -2647,6 +2669,7 @@ function PipesGame(){
   bld();
   return {
     name:"pipes",
+    quit:function(){return {score:score,pts:score*3}},
     pointer:noop,
     tap:function(x,y){
       var cx=Math.floor((x-gx)/cell),cy=Math.floor((y-gy)/cell);
@@ -2708,6 +2731,7 @@ function DuelGame(){
   }
   return {
     name:"duel",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(x){
       var d=x<CX?-1:1;sdir=d;slash=0.18;
@@ -2792,6 +2816,7 @@ function PathGame(){
   if(CH)for(i=0;i<300;i++){var td=600+i*240+Math.random()*90;if(sp.some(function(q){return Math.abs(q.d-td)<45}))continue;th.push({d:td,off:(Math.random()<0.5?-1:1)*(10+Math.random()*20),hit:false})}
   return {
     name:"path",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x){tx=Math.max(10,Math.min(W-10,x))},
     tap:function(x){this.pointer(x)},
     update:function(dt){
@@ -2841,6 +2866,7 @@ function JuggleGame(){
   function G(){return 520+Math.min(t*3,260)}
   return {
     name:"juggle",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(x,y){
       var best=null,bd=999,spk=null;
@@ -2887,6 +2913,7 @@ function BlastGame(){
   var CH=chal,bolts=[],safe=0,t=0,px=W/2,tx=px,PY=540,shots=[],clouds=[],fire=0,spawn=0.8,score=0,lives=3,pops=[],RC=["#e03131","#f08c00","#ffd43b","#40c057","#339af0","#8b5cf6"];
   return {
     name:"blast",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x){tx=Math.max(30,Math.min(W-30,x))},
     tap:function(x){this.pointer(x)},
     update:function(dt){
@@ -2947,6 +2974,7 @@ function KitchenGame(){
   neu();
   return {
     name:"kitchen",
+    quit:function(){return {score:score,pts:score*2}},
     pointer:noop,
     tap:function(x,y){
       if(y<BY-10||y>BY+BW+10)return;
@@ -3010,6 +3038,7 @@ function PizzaGame(){
   setup();
   return {
     name:"pizza",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(){if(pauseT>0)return;fl.push({y:H-90});tone("square",420,520,0.05,0.08)},
     update:function(dt){
@@ -3087,6 +3116,7 @@ function ClinicGame(){
   }
   return {
     name:"clinic",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(x){if(cur&&!fly)dec(cur.sick,x)},
     key:function(code){if(code==="ArrowLeft"){this.tap(0);return true}if(code==="ArrowRight"){this.tap(W);return true}return false},
@@ -3131,6 +3161,7 @@ function GrillGame(){
   function pop(x,y,txt,col){pops.push({x:x,y:y,t:txt,c:col,a:1})}
   return {
     name:"grill",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(x,y){
       for(var k=0;k<6;k++){
@@ -3219,6 +3250,7 @@ function TrailGame(){
   function turn(dx,dy){if(dx===-dir[0]&&dy===-dir[1])return;nd=[dx,dy]}
   return {
     name:"trail",
+    quit:function(){return {score:score,pts:score}},
     tap:function(x,y){down=true;ax=x;ay=y},
     pointer:function(x,y){
       if(!down)return;
@@ -3265,6 +3297,7 @@ function TeethGame(){
   function maxS(){return Math.min(4,1+Math.floor(score/6))}
   return {
     name:"teeth",
+    quit:function(){return {score:score,pts:score}},
     tap:function(x,y){down=true;lx=x;ly=y;px=x;py=y},
     pointer:function(x,y){
       px=x;py=y;if(!down)return;
@@ -3360,6 +3393,7 @@ function PinballGame(){
   }
   return {
     name:"pinball",
+    quit:function(){return {score:score,pts:score}},
     tap:function(x){down=true;side=x<W/2?-1:1},
     pointer:function(x){if(down)side=x<W/2?-1:1},
     up:function(){down=false},
@@ -3473,6 +3507,7 @@ function DropGame(){
   function inGap(p,x){return x>p.gx+14&&x<p.gx+p.gw-14}
   return {
     name:"drop",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x){tx=Math.max(20,Math.min(W-20,x))},
     tap:function(x){this.pointer(x)},
     update:function(dt){
@@ -3581,6 +3616,7 @@ function CookieGame(){
   }
   return {
     name:"cookies",
+    quit:function(){return {score:score,pts:score}},
     tap:function(x,y){
       down=true;ax=x;ay=y;acted=false;
       if(state!=="idle"||time<=0)return;
@@ -3713,6 +3749,7 @@ function ShootGame(){
   }
   return {
     name:"shoot",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x,y){cx=Math.max(10,Math.min(W-10,x));cy=Math.max(100,Math.min(H-60,y))},
     tap:function(x,y){this.pointer(x,y);shoot(cx,cy)},
     update:function(dt){
@@ -3807,6 +3844,7 @@ function MeteorGame(){
   }
   return {
     name:"meteor",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x,y){sx=x;sy=y},
     tap:function(x,y){
       sx=x;sy=y;swing=0.2;
@@ -3938,6 +3976,7 @@ function SqueezeGame(){
   next();
   return {
     name:"squeeze",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(){if(state==="ready"){state="fill";tone("sine",180,140,0.12,0.12)}else if(state==="in")pending=true},
     up:function(){pending=false;if(state==="fill")judge()},
@@ -4017,6 +4056,7 @@ function ChimneyGame(){
   function pop(x,y,txt,col){pops.push({x:x,y:y,txt:txt,col:col,a:1})}
   return {
     name:"chimney",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     aim:function(){return houses.some(function(h){return !h.done&&!h.smoky&&willHit(h)})},
     info:function(){return {score:score,lives:lives,night:night,t:t}},
@@ -4122,6 +4162,7 @@ function CurlGame(){
   newStone();
   return {
     name:"curl",
+    quit:function(){return {score:total(),pts:total()*2}},
     pointer:noop,
     tap:function(){
       if(phase==="aim"){phase="power";pt=0;tone("square",500,500,0.05,0.08)}
@@ -4142,19 +4183,24 @@ function CurlGame(){
           var sp=Math.hypot(s.vx,s.vy),fr=(s===cur&&sweepT>0)?190:300,ns=Math.max(0,sp-fr*dt);
           if(ns<4){s.vx=0;s.vy=0;s.moving=false}else{s.vx*=ns/sp;s.vy*=ns/sp}
           s.x+=s.vx*dt;s.y+=s.vy*dt;
+          /* soft boards on the sides and at the back: too much power stops the stone at the back, it doesn't fly away */
+          if(s.x<14+SR){s.x=14+SR;s.vx=Math.abs(s.vx)*0.35;s.vy*=0.6;if(s===cur)pop(Math.max(40,s.x+20),s.y,"Bonk!","#e8590c")}
+          if(s.x>W-14-SR){s.x=W-14-SR;s.vx=-Math.abs(s.vx)*0.35;s.vy*=0.6;if(s===cur)pop(Math.min(W-40,s.x-20),s.y,"Bonk!","#e8590c")}
+          if(s.y<22+SR){s.y=22+SR;s.vy=Math.abs(s.vy)*0.3;s.vx*=0.6;if(s===cur)pop(s.x,60,"Too hard!","#e8590c")}
         });
         for(var i=0;i<stones.length;i++)for(var j=i+1;j<stones.length;j++){
           var a=stones[i],b=stones[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
           if(d>0&&d<SR*2){
             var nx=dx/d,ny=dy/d,ov=(SR*2-d)/2;a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;
             var an=a.vx*nx+a.vy*ny,bn=b.vx*nx+b.vy*ny;
-            if(an-bn>0){a.vx+=(bn-an)*nx;a.vy+=(bn-an)*ny;b.vx+=(an-bn)*nx;b.vy+=(an-bn)*ny;a.moving=b.moving=true;tone("square",900,500,0.05,0.12)}
+            if(an-bn>0){
+              /* a stone that's already resting (not the guard) only gets a gentle nudge, and the moving
+                 stone loses most of its speed, so one hard throw can't knock all your points away */
+              var ka=1,kb=1;
+              if(!a.moving&&!a.guard){ka=0.3;kb=0.75}else if(!b.moving&&!b.guard){kb=0.3;ka=0.75}
+              a.vx+=(bn-an)*nx*ka;a.vy+=(bn-an)*ny*ka;b.vx+=(an-bn)*nx*kb;b.vy+=(an-bn)*ny*kb;a.moving=b.moving=true;tone("square",900,500,0.05,0.12)}
           }
         }
-        stones=stones.filter(function(s){
-          if(s.x<SR+10||s.x>W-SR-10||s.y<26){if(!s.guard)pop(Math.max(40,Math.min(W-40,s.x)),Math.max(60,s.y),"Out!","#e03131");return false}
-          return true;
-        });
         if(stones.every(function(s){return !s.moving})){
           stones=stones.filter(function(s){if(s.y>HOG&&!s.guard){pop(s.x,s.y-24,"Too short!","#e03131");bleh();return false}return true});
           if(stones.indexOf(cur)>=0){var p=ptsAt(cur);if(p){pop(cur.x,cur.y-26,"+"+p,p===3?"#f08c00":"#1864ab");if(p===3){tada();confAdd(conf,cur.x,cur.y,14,true)}else ding()}}
@@ -4233,6 +4279,7 @@ function DotsGame(){
   build();
   return {
     name:"dots",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(x,y){
       if(clearT>0||left<=0)return;
@@ -4319,6 +4366,7 @@ function FishGame(){
   }
   return {
     name:"fish",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(){if(hook.st==="idle"&&lives>0){hook.st="down";tone("sine",500,300,0.15,0.1)}},
     update:function(dt){
@@ -4427,6 +4475,7 @@ function CupGame(){
   setup();
   return {
     name:"cups",
+    quit:function(){return {score:score,pts:score*2}},
     pointer:noop,
     tap:function(x,y){
       if(phase!=="pick"||y==null)return;
@@ -4517,6 +4566,7 @@ function PaintGame(){
   setup();
   return {
     name:"paint",
+    quit:function(){return {score:score,pts:score*2}},
     pointer:noop,
     tap:function(x,y){
       if(phase!=="paint"||y==null)return;
@@ -4574,6 +4624,7 @@ function HockeyGame(){
   function miss(txt){lives--;bleh();popAdd(pops,W/2,NY+60,txt,"#e03131")}
   return {
     name:"hockey",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(){
       if(puck||cool>0||lives<=0)return;
@@ -4728,6 +4779,7 @@ function MazeGame(){
   setup();
   return {
     name:"maze",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x,y){if(!sw)return;var dx=x-sw.x,dy=y-sw.y;if(Math.hypot(dx,dy)>22){setWant(dirFrom(dx,dy));sw={x:x,y:y}}},
     tap:function(x,y){
       if(y==null)return;sw={x:x,y:y};
@@ -4804,6 +4856,7 @@ function FireworkGame(){
   function lose(txt,x,y){lives--;bleh();popAdd(pops,x,y,txt,"#ff8787");if(lives<=0)endT=1.2}
   return {
     name:"fireworks",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(x,y){
       if(y==null||endT>=0)return;
@@ -4887,6 +4940,7 @@ function SledGame(){
   function lose(txt){lives--;bleh();popAdd(pops,sx,PY-50,txt,"#e03131");if(lives<=0)endT=1.2}
   return {
     name:"sled",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x){tx=Math.max(24,Math.min(W-24,x))},
     tap:function(x){if(x!=null)tx=Math.max(24,Math.min(W-24,x))},
     key:function(code){if(code==="ArrowLeft"||code==="KeyA"){tx=Math.max(24,tx-55);return true}if(code==="ArrowRight"||code==="KeyD"){tx=Math.min(W-24,tx+55);return true}return code==="Space"},
@@ -4973,6 +5027,7 @@ function OddGame(){
   setup();
   return {
     name:"odd",
+    quit:function(){return {score:score,pts:score*2}},
     pointer:noop,
     tap:function(x,y){
       if(phase!=="play"||y==null)return;
@@ -5045,6 +5100,7 @@ function GolfGame(){
   setup();
   return {
     name:"golf",
+    quit:function(){return {score:points,pts:points*2}},
     pointer:function(x,y){if(drag&&y!=null){drag.x=x;drag.y=y}},
     tap:function(x,y){if(phase!=="aim"||y==null)return;drag={sx:x,sy:y,x:x,y:y}},
     up:function(){
@@ -5119,6 +5175,7 @@ function TrainGame(){
   if(CH){for(var rk=0;rk<4;rk++){var rc=freeCell();if(rc.y!==body[0].y)rocks.push(rc);else rk--}}
   return {
     name:"train",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x,y){if(!sw||y==null)return;var dx=x-sw.x,dy=y-sw.y;if(Math.abs(dx)+Math.abs(dy)>28){turn(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));sw={x:x,y:y}}},
     tap:function(x,y){
       if(y==null){return}
@@ -5199,6 +5256,7 @@ function NumberGame(){
   setup();
   return {
     name:"numbers",
+    quit:function(){return {score:score,pts:score*3}},
     pointer:noop,
     tap:function(x,y){
       if(phase!=="play"||y==null)return;
@@ -5265,6 +5323,7 @@ function SortGame(){
   }
   return {
     name:"sort",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(x){send(x<120?0:x<240?1:2)},
     key:function(k){var m={ArrowLeft:0,Digit1:0,ArrowDown:1,Digit2:1,ArrowRight:2,Digit3:2}[k];if(m==null)return false;send(m);return true},
@@ -5309,6 +5368,7 @@ function BalanceGame(){
   newStar();
   return {
     name:"balance",
+    quit:function(){return {score:score,pts:score}},
     pointer:function(x){tgt=Math.max(-0.4,Math.min(0.4,(x-W/2)/(W/2)*0.45))},
     tap:function(x){tgt=Math.max(-0.4,Math.min(0.4,(x-W/2)/(W/2)*0.45))},
     key:function(k){if(k==="ArrowLeft"){tgt=Math.max(-0.4,tgt-0.08);return true}if(k==="ArrowRight"){tgt=Math.min(0.4,tgt+0.08);return true}return false},
@@ -5374,6 +5434,7 @@ function SwingGame(){
   }
   return {
     name:"swing",
+    quit:function(){return {score:score,pts:score}},
     pointer:noop,
     tap:function(){if(st==="hang"&&t>0.6)release()},
     update:function(dt){
@@ -5927,6 +5988,11 @@ function finish(res){
     var cNew=res.score>(cb[game.name]||0),firstBeat=!cw[game.name]&&res.score>=cg.goal,bonus=firstBeat?10:0;
     if(cNew)cb[game.name]=res.score;
     if(firstBeat)cw[game.name]=true;
+    /* a challenge score is a real score too: it counts for the stars (titles) */
+    var cr0=rankOf(game.name,p.best[game.name]);
+    if(res.score>(p.best[game.name]||0))p.best[game.name]=res.score;
+    var cr1=rankOf(game.name,p.best[game.name]),cGold=false,cgr=goldRank(me);
+    if(cr1>=cgr&&cr0<cgr){p.golden=(p.golden||0)+1;cGold=true}
     p.pts+=res.pts+bonus;
     var cReady=false,cNext=POOS[p.hatched];
     if(cNext){var cBefore=p.meter;p.meter=Math.min(cNext.cost,p.meter+res.pts+bonus);if(cBefore<cNext.cost&&p.meter>=cNext.cost)cReady=true}
@@ -5934,9 +6000,14 @@ function finish(res){
     $("otitle").textContent=firstBeat?"🔥 Challenge beaten!":cNew&&res.score>0?"New challenge best!":"Party pooper!";
     $("oscore").textContent=res.score;
     $("opts").textContent="You earned ⭐ "+res.pts+" party points"+(bonus?" + "+bonus+" bonus!":"");
-    $("hatch").textContent=(cw[game.name]?"":"Score "+cg.goal+" to beat the challenge!")+(cReady?(cw[game.name]?"":"\n")+"🥚 Your egg is ready to hatch!":"");
+    var cLines=[];
+    if(!cw[game.name])cLines.push("Score "+cg.goal+" to beat the challenge!");
+    if(cr1>cr0)cLines.push("⭐ New title: "+RANKS[cr1]+"!");
+    if(cReady)cLines.push("🥚 Your egg is ready to hatch!");
+    if(cGold)cLines.push("✨ A GOLDEN EGG appeared!");
+    $("hatch").textContent=cLines.join("\n");
     $("again").textContent="🔥 Play again";
-    if(firstBeat||cReady)tada();
+    if(firstBeat||cReady||cGold||cr1>cr0)tada();
     $("over").classList.add("on");
     return;
   }
@@ -6022,7 +6093,12 @@ $("vscancel").addEventListener("click",function(){$("vsbox").classList.remove("o
 $("disco").addEventListener("click",function(){audio();start("disco")});
 $("again").addEventListener("click",function(){if(versus){versus.next();return}start(game.name,chal)});
 $("back").addEventListener("click",function(){if(versus){endVersus();return}buildHome();show("home")});
-$("quit").addEventListener("click",function(){stop();if(versus){endVersus();return}buildHome();show("home")});
+$("quit").addEventListener("click",function(){
+  /* quitting still keeps the score so far (stars, best score and party points) */
+  var q=null;if(!versus&&game&&game.quit){try{q=game.quit()}catch(e){q=null}}
+  stop();if(versus){endVersus();return}
+  if(q&&q.score>0){finish(q);return}
+  buildHome();show("home")});
 $("resume").addEventListener("click",resumeGame);
 $("pquit").addEventListener("click",function(){$("quit").click()});
 $("game").addEventListener("contextmenu",function(e){e.preventDefault()});
@@ -6090,6 +6166,12 @@ resetBtn.addEventListener("contextmenu",function(e){e.preventDefault()});
 document.addEventListener("pointerdown",function(e){
   var b=e.target.closest&&e.target.closest("button,.btn");
   if(b&&!(typeof JW!=="undefined"&&JW)&&Math.random()<0.35)fart();
+});
+window.addEventListener("storage",function(e){
+  if(e.key!==KEY||!e.newValue)return;
+  store=loadStore();
+  if(me&&store.profiles[me]){applyOrder(me);if(onScreen("home"))buildHome()}
+  else if(onScreen("who"))buildWho();
 });
 migrateGold();
 buildWho();

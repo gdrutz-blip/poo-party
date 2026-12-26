@@ -79,7 +79,9 @@ To add a poo: add an entry to `POOS`, write a game object with `tap`, `pointer`,
 - **Play bar:** after tapping a poo, Play and Challenge sit in a bar at the bottom of the screen, so no scrolling is needed.
 - **Swipe safety:** a back swipe (or leaving the app) during a game pauses it with Keep playing / Quit game, pull-to-refresh is off, and "Add to Home screen" opens the game full screen with no browser bars (manifest.webmanifest, icons, a sw.js that saves nothing).
 - **Move to another device:** on the "Who's playing?" screen, 💾 saves every player to a file and loads one on the other phone or tablet (asks before replacing).
-- **Challenge mode:** every scored game (48) has an optional orange 🔥 Challenge button beside Play. The normal game is unchanged; the challenge adds a new obstacle. Beating the goal score the first time gives 10 bonus stars, a 🔥 on the poo and a challenge sticker. Challenge scores are kept apart from normal bests and titles (`CHAL` in index.html).
+- **Challenge mode:** every scored game (48) has an optional orange 🔥 Challenge button beside Play. The normal game is unchanged; the challenge adds a new obstacle. Beating the goal score the first time gives 10 bonus stars, a 🔥 on the poo and a challenge sticker. A challenge score also counts toward the game's best score and stars (titles); the challenge best and 🔥 are kept separately (`CHAL` in index.html).
+- **Quitting keeps the score:** the ✕ button and Quit game end the round with the score so far (each game has a `quit()` that returns it).
+- **Two open copies:** if the game is open twice (a browser tab and the home screen app), a save in one is read into the other, so old stars are never written back.
   - Astro Poo (Poo Bounce): **Space Rocks** fly across; bump one and you tumble down. Goal 40.
   - Flappy McPlop (Flappy Poo): **Wobbly Towers**, the gaps slide up and down. Goal 10.
   - Sir Plops-a-Lot (Poo Catcher): **Windy Day**, gusts blow the falling poos sideways. Goal 50.
